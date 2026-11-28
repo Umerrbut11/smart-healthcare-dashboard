@@ -1,0 +1,24 @@
+{% extends "health/base.html" %}
+
+{% block content %}
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-transparent border-0 pt-4 px-4">
+        <h2 class="h5 mb-1">Actionable Health Advice</h2>
+        <p class="text-muted small mb-0">Personalized recommendations based on your latest metrics and trends.</p>
+    </div>
+    <div class="card-body px-4 pb-4">
+        {% if advice_lines %}
+            <ul class="advice-list list-unstyled mb-0">
+                {% for line in advice_lines %}
+                    <li><i class="bi bi-check-circle-fill text-success"></i> {{ line }}</li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-lightbulb display-4"></i>
+                <p class="mt-3 mb-0">No data available for advice yet.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends "health/base.html" %}
+
+{% block content %}
+{% if analysis.has_data %}
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="metric-card card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="metric-label">Latest Date</div>
+                    <div class="metric-value">{{ analysis.latest_date|date:"M d, Y" }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="metric-card card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="metric-label">Predicted BMI</div>
+                    <div class="metric-value">{{ analysis.bmi_pred }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="metric-card card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="metric-label">Health Risk</div>
+                    <div class="metric-value">{{ analysis.risk_label }} ({{ analysis.risk_confidence }}%)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mt-4">
+        <div class="card-header bg-transparent border-0 pt-4 px-4">
+            <h2 class="h5 mb-0">Latest Snapshot</h2>
+        </div>
+        <div class="card-body px-4 pb-4">
+            <div class="row g-3">
+                <div class="col-md-3"><strong>Food:</strong> {{ analysis.latest_values.food }} cal</div>
+                <div class="col-md-3"><strong>Exercise:</strong> {{ analysis.latest_values.exercise }} min</div>
+                <div class="col-md-3"><strong>Water:</strong> {{ analysis.latest_values.water }} ml</div>
+                <div class="col-md-3"><strong>Sleep:</strong> {{ analysis.latest_values.sleep }} hrs</div>
+                <div class="col-md-3"><strong>Weight:</strong> {{ analysis.latest_values.weight }} kg</div>
+                <div class="col-md-3"><strong>Height:</strong> {{ analysis.latest_values.height }} cm</div>
+                <div class="col-md-3"><strong>BMI:</strong> {{ analysis.latest_values.bmi }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mt-4">
+        <div class="card-header bg-transparent border-0 pt-4 px-4">
+            <h2 class="h5 mb-0">Metric Trends</h2>
+        </div>
+        <div class="card-body px-4 pb-4">
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Metric</th>
+                            <th>Trend</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in analysis.trends %}
+                            <tr>
+                                <td>{{ item.metric }}</td>
+                                <td>
+                                    <span class="badge trend-{{ item.trend|lower|cut:' ' }}">{{ item.trend }}</span>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+{% else %}
+    <div class="empty-state card shadow-sm border-0">
+        <div class="card-body text-center py-5">
+            <i class="bi bi-clipboard-data display-4 text-muted"></i>
+            <h2 class="h5 mt-3">No analysis available</h2>
+            <p class="text-muted">Add at least one health record to generate predictions and trends.</p>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}
