@@ -1,82 +1,39 @@
 {% extends "health/base.html" %}
-
+{% load static %}
+{% block page_subtitle %}A daily nudge to log your habits while the app is open.{% endblock %}
 {% block content %}
 <div class="row g-4">
     <div class="col-lg-6">
-        <div class="card shadow-sm border-0">
-            <div class="card-header bg-transparent border-0 pt-4 px-4">
-                <h2 class="h5 mb-1">Reminder Settings</h2>
-                <p class="text-muted small mb-0">Configure a daily browser reminder to log your health data.</p>
-            </div>
-            <div class="card-body px-4 pb-4">
-                <form method="post">
-                    {% csrf_token %}
-                    <div class="mb-3">
-                        <label class="form-label" for="{{ form.reminder_time.id_for_label }}">{{ form.reminder_time.label }}</label>
-                        {{ form.reminder_time }}
-                    </div>
-                    <div class="form-check mb-2">
-                        {{ form.enabled }}
-                        <label class="form-check-label" for="{{ form.enabled.id_for_label }}">{{ form.enabled.label }}</label>
-                    </div>
-                    <div class="form-check mb-4">
-                        {{ form.sound_enabled }}
-                        <label class="form-check-label" for="{{ form.sound_enabled.id_for_label }}">{{ form.sound_enabled.label }}</label>
-                    </div>
-                    <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-save"></i> Save Settings
-                    </button>
-                </form>
-            </div>
-        </div>
+        <div class="card border-0 shadow-sm h-100"><div class="card-body p-4">
+            <div class="section-label mb-3">Reminder settings</div>
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label" for="{{ form.reminder_time.id_for_label }}">{{ form.reminder_time.label }}</label>
+                    {{ form.reminder_time }}
+                </div>
+                <div class="form-check form-switch mb-2">{{ form.enabled }}
+                    <label class="form-check-label" for="{{ form.enabled.id_for_label }}">{{ form.enabled.label }}</label></div>
+                <div class="form-check form-switch mb-4">{{ form.sound_enabled }}
+                    <label class="form-check-label" for="{{ form.sound_enabled.id_for_label }}">{{ form.sound_enabled.label }}</label></div>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Save</button>
+            </form>
+        </div></div>
     </div>
-
     <div class="col-lg-6">
-        <div class="card shadow-sm border-0 h-100">
-            <div class="card-body px-4 py-4">
-                <h2 class="h5">Current Status</h2>
-                <p class="mb-2"><strong>Enabled:</strong> {{ reminder_enabled|yesno:"Yes,No" }}</p>
-                <p class="mb-2"><strong>Time:</strong> {{ reminder_time }}</p>
-                <p class="mb-0"><strong>Sound:</strong> {{ reminder_sound|yesno:"On,Off" }}</p>
-                <hr>
-                <p class="text-muted small mb-0">
-                    When enabled, this page will show a reminder banner at the configured time while the app is open.
-                </p>
-            </div>
-        </div>
+        <div class="card border-0 shadow-sm h-100"><div class="card-body p-4">
+            <div class="section-label mb-3">Status</div>
+            <div class="status-row"><span>Reminder</span><strong class="{% if reminder_enabled %}text-success{% else %}text-muted{% endif %}">{{ reminder_enabled|yesno:"On,Off" }}</strong></div>
+            <div class="status-row"><span>Time</span><strong>{{ reminder_time }}</strong></div>
+            <div class="status-row"><span>Desktop notification</span><strong>{{ reminder_sound|yesno:"On,Off" }}</strong></div>
+            <div class="status-row"><span>Next reminder in</span><strong id="countdown">—</strong></div>
+            <p class="text-muted small mt-3 mb-0">The reminder shows while this app is open in your browser.</p>
+        </div></div>
     </div>
 </div>
-
 <div id="reminder-banner" class="alert alert-warning mt-4 d-none" role="alert">
-    <i class="bi bi-bell-fill"></i> Time to log your health data!
+    <i class="bi bi-bell-fill"></i> Time to log your health data! <a href="{% url 'health:input' %}" class="alert-link">Log now</a>
 </div>
+{{ reminder_config|json_script:"reminder-config" }}
 {% endblock %}
-
-{% block extra_js %}
-<script>
-    const reminderEnabled = {{ reminder_enabled|yesno:"true,false" }};
-    const reminderTime = "{{ reminder_time }}";
-    const soundEnabled = {{ reminder_sound|yesno:"true,false" }};
-
-    function checkReminder() {
-        if (!reminderEnabled) return;
-        const now = new Date();
-        const hh = String(now.getHours()).padStart(2, "0");
-        const mm = String(now.getMinutes()).padStart(2, "0");
-        if (`${hh}:${mm}` === reminderTime) {
-            const banner = document.getElementById("reminder-banner");
-            banner.classList.remove("d-none");
-            if (soundEnabled && window.Notification && Notification.permission === "granted") {
-                new Notification("Smart Health Reminder", { body: "Time to log your health data!" });
-            }
-        }
-    }
-
-    if (reminderEnabled && window.Notification && Notification.permission === "default") {
-        Notification.requestPermission();
-    }
-
-    setInterval(checkReminder, 60000);
-    checkReminder();
-</script>
-{% endblock %}
+{% block extra_js %}<script src="{% static 'js/reminders.js' %}"></script>{% endblock %}

@@ -37,5 +37,10 @@ def reminders_view(request):
         "reminder_time": request.session.get("reminder_time", "09:00"),
         "reminder_enabled": request.session.get("reminder_enabled", False),
         "reminder_sound": request.session.get("reminder_sound", True),
+        "reminder_config": {
+            "enabled": bool(request.session.get("reminder_enabled", False)),
+            "time": request.session.get("reminder_time", "09:00"),
+            "notify": bool(request.session.get("reminder_sound", True)),
+        },
     }
     return render(request, "health/reminders.html", context)

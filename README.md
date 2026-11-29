@@ -1,75 +1,104 @@
-# Smart Healthcare Dashboard
+# Smart Healthcare Dashboard: ML-Powered Health Insights
 
-A Django web app for tracking daily health habits: food, exercise, water, sleep and weight.
-It charts each metric over time, spots trends, predicts BMI and a health-risk level with
-machine learning (Scikit-learn Random Forest), and gives simple advice based on the latest entry.
+A secure Django web app for tracking daily health habits: food, exercise, water, sleep and weight.
+Each user gets their own private dashboard with interactive trend charts, machine-learning
+predictions (Scikit-learn Random Forest) of BMI and health risk, and simple advice based on the last 7 days.
 
 ![Dashboard](docs/dashboard.png)
 
 ## Features
 
-- **Daily entry and import:** add a day by hand, or import many days at once from a CSV or Excel file.
-- **Dashboard:** interactive Chart.js line charts for each metric, with checkboxes to pick which ones to show.
-- **Analysis:** trend for each metric (improving, stable or worsening, using a 3-day moving average),
-  predicted BMI, and a Low / Moderate / High health-risk level.
-- **Machine learning:** two Random Forest models, one for BMI and one for risk. They are trained
-  from the stored records on first run and saved with joblib, so later page loads are fast.
-- **Advice:** short, practical tips based on BMI, calories, exercise, water and sleep.
-- **Reminders:** a daily reminder time with optional sound, saved per browser session.
-- **Database page:** view and delete stored records.
-- **Light and dark theme.**
+- **Accounts:** sign up, log in, log out. Every page needs a login and every user sees only their own data.
+- **Interactive dashboard:** 7-day summary cards with progress toward daily goals, plus a chart you can switch
+  between metrics and time ranges (30 days to all time), with tooltips and the healthy range drawn in.
+- **Machine learning:** per-user Random Forest models predict BMI and a Low / Moderate / High health-risk level
+  with a real confidence score. Models retrain automatically when your data changes.
+- **Smart trends:** each habit is marked improving, stable or worsening by comparing this week with last week,
+  taking into account which direction is healthy for that habit.
+- **Advice:** short, practical tips based on your 7-day averages.
+- **Easy input:** log a day by hand (with a live BMI preview), or import months of data from CSV or Excel.
+  Every row is validated before anything is saved.
+- **Records:** paginated table with a month filter and delete.
+- **Reminders, dark mode and a mobile layout.**
 
-![Analysis](docs/analysis.png)
+![Predictions](docs/analysis.png)
+
+## Security
+
+The app was tested against a 20-point security checklist with 46 real attacks (all blocked):
+login with rate limiting, per-user data isolation, CSRF protection, a strict Content-Security-Policy,
+Subresource Integrity on CDN files, safe file uploads, hardened cookies and headers, and debug off by default.
+See **[docs/SECURITY_REPORT.md](docs/SECURITY_REPORT.md)** for the full before/after report.
 
 ## Tech stack
 
-Python · Django · Pandas · NumPy · Scikit-learn · joblib · Chart.js · Bootstrap 5 · SQLite
-
-## Project structure
-
-```
-smarthealthcare/      Django project settings and URLs
-health/
-  models.py           HealthRecord model (BMI is calculated automatically on save)
-  services/           Data, analysis and machine learning code (kept separate from views)
-  views/              One file per page
-  templates/health/   HTML templates
-  management/commands load_sample_data / clear_health_data
-static/css/           Styles
-desktop_version/      The earlier Tkinter desktop version of the same idea (Matplotlib charts)
-health_dashboard_800rows.csv   Sample data (800 days) for trying the app
-```
+Python · Django 6 · Pandas · NumPy · Scikit-learn · Chart.js · Bootstrap 5 · SQLite
 
 ## Run it locally
 
 ```bash
 python -m venv venv
-venv\Scripts\activate            # Windows  (macOS/Linux: source venv/bin/activate)
+venv\Scripts\activate                 # Windows  (macOS/Linux: source venv/bin/activate)
 pip install -r requirements.txt
+copy .env.example .env                # macOS/Linux: cp .env.example .env
 python manage.py migrate
-python manage.py load_sample_data   # optional: loads the 800-day sample file
 python manage.py runserver
 ```
 
-Open http://127.0.0.1:8000/.
+Open http://127.0.0.1:8000/, click **Create an account**, then add a day or import a file.
 
-Settings can be changed with environment variables: `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`
-and `DJANGO_ALLOWED_HOSTS`. This is a single-user app meant to run on your own computer;
-it has no login.
+To try it with the bundled 800-day sample file, sign up first and then run:
+
+```bash
+python manage.py load_sample_data --user <your-username>
+```
+
+### Settings (environment variables or `.env`)
+
+| Variable | Meaning |
+|---|---|
+| `DJANGO_DEBUG` | `True` for local development. Off by default. |
+| `DJANGO_SECRET_KEY` | Required when debug is off. |
+| `DJANGO_ALLOWED_HOSTS` | Comma-separated host names. |
+| `DJANGO_ADMIN_URL` | Address of the admin site (default `admin/`). |
 
 ## Tests
 
 ```bash
-python manage.py test
+pip install -r requirements-dev.txt
+python manage.py test           # 65 tests, about 91% coverage
+python security/pentest.py      # attack script, see docs/SECURITY_REPORT.md
 ```
 
-The tests cover the BMI formula, trend detection, risk labelling and that every page loads.
+## Project structure
+
+```
+smarthealthcare/      Settings (security headers, CSP, cookies) and URLs
+health/
+  models.py           HealthRecord (one per user per day, BMI calculated on save)
+  services/           Data access, analysis, ML models and file import (kept out of the views)
+  views/              One file per page, plus login/sign-up
+  security.py         Failed-login lock-out
+  templates/          Pages and login/sign-up screens
+  tests/              Unit and integration tests
+static/               CSS and JavaScript (no inline scripts, so the CSP stays strict)
+security/             Attack script and its results
+desktop_version/      The earlier Tkinter desktop version (Windows only)
+```
+
+## Upgrading from the old single-user version
+
+Run `python manage.py migrate`. Existing records are given to the first superuser, or to a new account
+called `owner`. Set its password with `python manage.py changepassword owner`.
 
 ## Desktop version
 
-`desktop_version/` holds the first version of this project, a Tkinter desktop app with
-Matplotlib charts. It needs extra packages (`tkcalendar`, `mplcursors`) and uses Windows
-sounds, so it runs on Windows only. The Django app replaces it.
+`desktop_version/` holds the first version of this project, a Tkinter desktop app with Matplotlib charts.
+It needs the packages in `desktop_version/requirements-desktop.txt` and runs on Windows only.
+
+## Disclaimer
+
+For general wellbeing and learning only. This app is not medical advice.
 
 ## License
 

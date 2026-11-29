@@ -1,0 +1,11 @@
+line-length = 140
+extend-exclude = ["desktop_version"]
+
+[lint]
+select = ["E", "F", "W", "B", "S", "I"]
+ignore = ["S101"]
+
+[lint.per-file-ignores]
+"health/tests/*" = ["S105", "S106"]
+"security/*" = ["S105", "S106", "S113", "B023"]
+"health/migrations/*" = ["E501"]

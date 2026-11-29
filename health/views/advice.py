@@ -5,20 +5,10 @@ from health.views.mixins import get_health_context
 
 
 def advice_view(request):
-    context = get_health_context()
+    context = get_health_context(request.user)
     advice_lines = []
-
     if not context["df"].empty:
-        latest = context["df"].sort_values("Date").iloc[-1]
-        advice_lines = build_advice_lines(
-            context["df"], latest, context["risk_model"]
-        )
-
-    context.update(
-        {
-            "page_title": "Health Advice",
-            "active_nav": "advice",
-            "advice_lines": advice_lines,
-        }
-    )
+        latest = context["df"].iloc[-1]
+        advice_lines = build_advice_lines(context["df"], latest, context["risk_model"])
+    context.update({"page_title": "Health Advice", "active_nav": "advice", "advice_lines": advice_lines})
     return render(request, "health/advice.html", context)

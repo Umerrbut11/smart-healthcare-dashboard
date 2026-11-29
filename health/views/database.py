@@ -1,27 +1,28 @@
 from django.contrib import messages
+from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_POST
 
 from health.models import HealthRecord
-from health.views.mixins import get_health_context
 
 
 def database_view(request):
-    records = HealthRecord.objects.all()
-    context = get_health_context()
-    context.update(
-        {
-            "page_title": "Database Records",
-            "active_nav": "database",
-            "records": records,
-        }
-    )
-    return render(request, "health/database.html", context)
+    records = HealthRecord.objects.filter(user=request.user).order_by("-date")
+    query = request.GET.get("q", "").strip()[:7]
+    if query:
+        records = records.filter(date__startswith=query)  # e.g. "2025-03" shows March 2025
+    page = Paginator(records, 25).get_page(request.GET.get("page"))
+    return render(request, "health/database.html", {
+        "page_title": "My Records", "active_nav": "database", "page": page, "query": query,
+        "record_count": HealthRecord.objects.filter(user=request.user).count(),
+    })
 
 
-@require_http_methods(["POST"])
+@require_POST
 def delete_record_view(request, record_id):
-    record = get_object_or_404(HealthRecord, pk=record_id)
+    # Looking the record up together with the user means nobody can delete another person's data.
+    record = get_object_or_404(HealthRecord, pk=record_id, user=request.user)
+    date = record.date
     record.delete()
-    messages.success(request, f"Record for {record.date} deleted.")
+    messages.success(request, f"Record for {date:%d %b %Y} deleted.")
     return redirect("health:database")

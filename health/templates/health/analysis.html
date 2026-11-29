@@ -1,85 +1,85 @@
 {% extends "health/base.html" %}
-
+{% block page_subtitle %}Machine-learning estimates trained only on your own data.{% endblock %}
 {% block content %}
 {% if analysis.has_data %}
-    <div class="row g-4">
-        <div class="col-md-4">
-            <div class="metric-card card shadow-sm border-0 h-100">
-                <div class="card-body">
-                    <div class="metric-label">Latest Date</div>
-                    <div class="metric-value">{{ analysis.latest_date|date:"M d, Y" }}</div>
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-4 text-center">
+                <div class="section-label">Health risk</div>
+                <div class="risk-ring risk-{{ analysis.risk_label|lower }}">
+                    <div class="risk-ring-fill" data-width="{{ analysis.risk_confidence }}"></div>
+                    <div class="risk-ring-text">
+                        <strong>{{ analysis.risk_label }}</strong>
+                        <span>{{ analysis.risk_confidence }}% confidence</span>
+                    </div>
                 </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="metric-card card shadow-sm border-0 h-100">
-                <div class="card-body">
-                    <div class="metric-label">Predicted BMI</div>
-                    <div class="metric-value">{{ analysis.bmi_pred }}</div>
+                <div class="risk-scale">
+                    <span class="{% if analysis.risk_label == 'Low' %}on{% endif %} low">Low</span>
+                    <span class="{% if analysis.risk_label == 'Moderate' %}on{% endif %} moderate">Moderate</span>
+                    <span class="{% if analysis.risk_label == 'High' %}on{% endif %} high">High</span>
                 </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="metric-card card shadow-sm border-0 h-100">
-                <div class="card-body">
-                    <div class="metric-label">Health Risk</div>
-                    <div class="metric-value">{{ analysis.risk_label }} ({{ analysis.risk_confidence }}%)</div>
-                </div>
+                <p class="text-muted small mt-3 mb-0">A Random Forest classifier trained on your {{ analysis.days }} days of data,
+                    using food, exercise, water, sleep, weight and height.</p>
             </div>
         </div>
     </div>
+    <div class="col-lg-7">
+        <div class="row g-4">
+            <div class="col-sm-6">
+                <div class="kpi card border-0 shadow-sm h-100"><div class="card-body">
+                    <span class="kpi-label">Predicted BMI</span>
+                    <div class="kpi-value">{{ analysis.bmi_pred }}</div>
+                    <div class="kpi-goal">Actual BMI on {{ analysis.latest_date|date:"d M Y" }}: {{ analysis.latest_values.bmi }}</div>
+                </div></div>
+            </div>
+            <div class="col-sm-6">
+                <div class="kpi card border-0 shadow-sm h-100"><div class="card-body">
+                    <span class="kpi-label">Latest entry</span>
+                    <div class="kpi-value">{{ analysis.latest_date|date:"d M" }}</div>
+                    <div class="kpi-goal">{{ analysis.latest_date|date:"l, Y" }}</div>
+                </div></div>
+            </div>
+            <div class="col-12">
+                <div class="card border-0 shadow-sm"><div class="card-body p-4">
+                    <div class="section-label mb-3">Latest snapshot</div>
+                    <div class="snapshot">
+                        <div><i class="bi bi-egg-fried"></i><span>Food</span><strong>{{ analysis.latest_values.food|floatformat:"0" }} kcal</strong></div>
+                        <div><i class="bi bi-person-walking"></i><span>Exercise</span><strong>{{ analysis.latest_values.exercise|floatformat:"0" }} min</strong></div>
+                        <div><i class="bi bi-droplet"></i><span>Water</span><strong>{{ analysis.latest_values.water|floatformat:"0" }} ml</strong></div>
+                        <div><i class="bi bi-moon"></i><span>Sleep</span><strong>{{ analysis.latest_values.sleep|floatformat:"-1" }} h</strong></div>
+                        <div><i class="bi bi-speedometer"></i><span>Weight</span><strong>{{ analysis.latest_values.weight|floatformat:"-1" }} kg</strong></div>
+                        <div><i class="bi bi-rulers"></i><span>Height</span><strong>{{ analysis.latest_values.height|floatformat:"-1" }} cm</strong></div>
+                    </div>
+                </div></div>
+            </div>
+        </div>
+    </div>
+</div>
 
-    <div class="card shadow-sm border-0 mt-4">
-        <div class="card-header bg-transparent border-0 pt-4 px-4">
-            <h2 class="h5 mb-0">Latest Snapshot</h2>
-        </div>
-        <div class="card-body px-4 pb-4">
-            <div class="row g-3">
-                <div class="col-md-3"><strong>Food:</strong> {{ analysis.latest_values.food }} cal</div>
-                <div class="col-md-3"><strong>Exercise:</strong> {{ analysis.latest_values.exercise }} min</div>
-                <div class="col-md-3"><strong>Water:</strong> {{ analysis.latest_values.water }} ml</div>
-                <div class="col-md-3"><strong>Sleep:</strong> {{ analysis.latest_values.sleep }} hrs</div>
-                <div class="col-md-3"><strong>Weight:</strong> {{ analysis.latest_values.weight }} kg</div>
-                <div class="col-md-3"><strong>Height:</strong> {{ analysis.latest_values.height }} cm</div>
-                <div class="col-md-3"><strong>BMI:</strong> {{ analysis.latest_values.bmi }}</div>
-            </div>
-        </div>
-    </div>
-
-    <div class="card shadow-sm border-0 mt-4">
-        <div class="card-header bg-transparent border-0 pt-4 px-4">
-            <h2 class="h5 mb-0">Metric Trends</h2>
-        </div>
-        <div class="card-body px-4 pb-4">
-            <div class="table-responsive">
-                <table class="table align-middle">
-                    <thead>
-                        <tr>
-                            <th>Metric</th>
-                            <th>Trend</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for item in analysis.trends %}
-                            <tr>
-                                <td>{{ item.metric }}</td>
-                                <td>
-                                    <span class="badge trend-{{ item.trend|lower|cut:' ' }}">{{ item.trend }}</span>
-                                </td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+<div class="card border-0 shadow-sm mt-4">
+    <div class="card-body p-4">
+        <div class="section-label mb-1">Trends</div>
+        <p class="text-muted small">Your last 7 days compared with the 7 days before. "Improving" means moving toward the healthy range.</p>
+        <div class="trend-grid">
+            {% for item in analysis.trends %}
+                <div class="trend-tile trend-{{ item.trend|lower|cut:' ' }}">
+                    <span class="name">{{ item.metric }}</span>
+                    <span class="state">
+                        {% if item.trend == "Improving" %}<i class="bi bi-arrow-up-right-circle-fill"></i>{% elif item.trend == "Worsening" %}<i class="bi bi-arrow-down-right-circle-fill"></i>{% else %}<i class="bi bi-dash-circle-fill"></i>{% endif %}
+                        {{ item.trend }}
+                    </span>
+                </div>
+            {% endfor %}
         </div>
     </div>
+</div>
 {% else %}
-    <div class="empty-state card shadow-sm border-0">
-        <div class="card-body text-center py-5">
-            <i class="bi bi-clipboard-data display-4 text-muted"></i>
-            <h2 class="h5 mt-3">No analysis available</h2>
-            <p class="text-muted">Add at least one health record to generate predictions and trends.</p>
-        </div>
-    </div>
+<div class="empty-state card border-0 shadow-sm"><div class="card-body text-center py-5">
+    <span class="empty-icon"><i class="bi bi-cpu"></i></span>
+    <h2 class="h5 mt-3">No predictions yet</h2>
+    <p class="text-muted">Log at least 5 days so the models have something to learn from.</p>
+    <a href="{% url 'health:input' %}" class="btn btn-primary">Log data</a>
+</div></div>
 {% endif %}
 {% endblock %}

@@ -1,38 +1,30 @@
-"""Machine learning model training and persistence."""
+"""
+Machine learning models, trained per user on that user's own records.
+
+- BMI model: RandomForestRegressor that estimates BMI from the daily habits plus weight and height.
+- Risk model: RandomForestClassifier that learns a Low / Moderate / High risk level and reports a
+  real confidence (the class probability).
+
+Models are kept in memory (Django cache) and retrained only when the user's data changes, so no
+pickle files are ever loaded from disk.
+"""
 
 import logging
-import os
 
-import joblib
 import pandas as pd
-from django.conf import settings
-from sklearn.ensemble import RandomForestRegressor
-from sklearn.model_selection import cross_val_score
+from django.core.cache import cache
+from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 
 from .constants import FEATURE_COLUMNS
+from .data import data_fingerprint
 
 logger = logging.getLogger(__name__)
+MIN_RECORDS = 5
+CACHE_SECONDS = 60 * 60
 
 
-def _model_path(filename: str) -> str:
-    return str(settings.ML_MODELS_DIR / filename)
-
-
-def train_bmi_model(df: pd.DataFrame):
-    if len(df) < 5:
-        return None
-
-    x = df[FEATURE_COLUMNS].values
-    y = df["BMI"].values
-    model = RandomForestRegressor(n_estimators=100, random_state=42)
-    model.fit(x, y)
-    scores = cross_val_score(model, x, y, cv=min(5, len(df)))
-    logger.info("BMI model trained with CV mean score: %.2f", scores.mean())
-    joblib.dump(model, _model_path(settings.BMI_MODEL_FILE))
-    return model
-
-
-def _compute_risk_label(row) -> int:
+def compute_risk_label(row) -> int:
+    """Rule used to label the training data: 0 = Low, 1 = Moderate, 2 = High."""
     score = 0
     if row["Food"] > 2500:
         score += 2
@@ -51,41 +43,52 @@ def _compute_risk_label(row) -> int:
     return 2
 
 
-def train_risk_model(df: pd.DataFrame):
-    if len(df) < 5:
-        return None
+# Kept for backwards compatibility with older imports.
+_compute_risk_label = compute_risk_label
 
-    working = df.copy()
-    working["RiskLabel"] = working.apply(_compute_risk_label, axis=1)
-    x = working[FEATURE_COLUMNS].values
-    y = working["RiskLabel"].values
-    model = RandomForestRegressor(n_estimators=100, random_state=42)
-    model.fit(x, y)
-    joblib.dump(model, _model_path(settings.RISK_MODEL_FILE))
+
+class ConstantClassifier:
+    """Used when every record has the same risk level, so a forest cannot be trained."""
+
+    def __init__(self, label: int):
+        self.label = label
+        self.classes_ = [label]
+
+    def predict(self, x):
+        return [self.label] * len(x)
+
+    def predict_proba(self, x):
+        return [[1.0] for _ in range(len(x))]
+
+
+def train_bmi_model(df: pd.DataFrame):
+    if len(df) < MIN_RECORDS:
+        return None
+    model = RandomForestRegressor(n_estimators=60, random_state=42, n_jobs=1)
+    model.fit(df[FEATURE_COLUMNS].values, df["BMI"].values)
     return model
 
 
-def load_or_train_models(df: pd.DataFrame):
-    bmi_model = None
-    risk_model = None
-    bmi_path = _model_path(settings.BMI_MODEL_FILE)
-    risk_path = _model_path(settings.RISK_MODEL_FILE)
+def train_risk_model(df: pd.DataFrame):
+    if len(df) < MIN_RECORDS:
+        return None
+    labels = df.apply(compute_risk_label, axis=1).values
+    if len(set(labels)) == 1:
+        return ConstantClassifier(int(labels[0]))
+    model = RandomForestClassifier(n_estimators=60, random_state=42, n_jobs=1)
+    model.fit(df[FEATURE_COLUMNS].values, labels)
+    return model
 
-    if os.path.exists(bmi_path):
-        try:
-            bmi_model = joblib.load(bmi_path)
-        except Exception as exc:
-            logger.warning("BMI model load failed: %s", exc)
 
-    if os.path.exists(risk_path):
-        try:
-            risk_model = joblib.load(risk_path)
-        except Exception as exc:
-            logger.warning("Risk model load failed: %s", exc)
-
-    if bmi_model is None:
-        bmi_model = train_bmi_model(df)
-    if risk_model is None:
-        risk_model = train_risk_model(df)
-
-    return bmi_model, risk_model
+def load_or_train_models(df: pd.DataFrame, user=None):
+    """Return (bmi_model, risk_model) for this user's data, using the cache when nothing changed."""
+    if user is None:
+        return train_bmi_model(df), train_risk_model(df)
+    key = "models:" + data_fingerprint(user)
+    cached = cache.get(key)
+    if cached is not None:
+        return cached
+    models = (train_bmi_model(df), train_risk_model(df))
+    cache.set(key, models, CACHE_SECONDS)
+    logger.info("Trained models for user %s on %d records", user.pk, len(df))
+    return models

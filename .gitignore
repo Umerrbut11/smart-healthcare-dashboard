@@ -34,3 +34,7 @@ ml_models/
 # Tool folders
 .pycharm_plugin/
 .trueflow/
+
+# Security test output with test passwords (regenerated on each run)
+security/pen_env.json
+.coverage

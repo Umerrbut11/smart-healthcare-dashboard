@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="{% if dark_mode %}dark{% else %}light{% endif %}">
+<head>
+    {% include "health/partials/head.html" %}
+    <title>{% block title %}{% endblock %} | Smart Health</title>
+</head>
+<body class="auth-page">
+<div class="auth-wrap">
+    <div class="auth-hero d-none d-lg-flex">
+        <div>
+            <span class="brand-icon big"><i class="bi bi-heart-pulse-fill"></i></span>
+            <h1>Smart Health</h1>
+            <p>Log your daily food, exercise, water and sleep. See your trends, get a machine-learning health-risk
+               estimate and simple advice to improve.</p>
+            <ul class="hero-points">
+                <li><i class="bi bi-graph-up-arrow"></i> Interactive trend charts</li>
+                <li><i class="bi bi-cpu"></i> Random Forest risk prediction</li>
+                <li><i class="bi bi-shield-lock"></i> Your data is private to your account</li>
+            </ul>
+        </div>
+    </div>
+    <div class="auth-card card border-0 shadow-sm">
+        <div class="card-body p-4 p-md-5">
+            <div class="d-lg-none mb-3 text-center"><span class="brand-icon"><i class="bi bi-heart-pulse-fill"></i></span></div>
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+</div>
+</body>
+</html>
